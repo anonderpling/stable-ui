@@ -21,9 +21,9 @@ and image amount overrides from it.
 
 Jan. 8, 2024: Added LoRa/TI support. In your prompt, use the syntax `<lora:id:strength>` or `<ti:id>` to add them to your request. For LoRas, put a 'v' before the id to use the version id instead. Not that for both loras and tis, only integer ids are supported. (Added by rbrtcs1)
 
-Update: I added LCM sampler. TODO: if upcoming worker changes allow it, add unipc sampler and allow use of dpm samplers in img2img. -Efreak
-
 Update: I merged in a [aqualxx#21](https://github.com/aqualxx/stable-ui/pull/21), which adds metadata to jpegs.
+
+December 2026: stable-ui now supports the full set of samplers and schedulers horde has to offer, thanks to Google Search AI mode. Existing shared links and image metadata should continue working. In other news, I now have an [android client for AI Horde](https://github.com/horndogcop/HordeSlop-Studio), made via Google AI Studio. I'd prefer to do it through Horde, but this is less effort 🤷 (specifically picking models and having to figure out again how much to coddle them)
 
 # stable-ui 🔥
 
