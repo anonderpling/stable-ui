@@ -60,9 +60,6 @@ const { ellipsis } = useEllipsis();
 
 const negativePromptLibrary = ref(false);
 
-const samplerListLite = ["k_lms", "k_heun", "k_euler", "k_euler_a", "k_dpm_2", "k_dpm_2_a", "LCM", "DDIM"]
-const dpmSamplers = ['k_dpm_fast', 'k_dpm_adaptive', 'k_dpmpp_2m', 'k_dpmpp_2s_a', 'k_dpmpp_sde']
-
 const availableSamplers = computed(() => {
     if (store.selectedModel === "stable_diffusion_2.0") return updateCurrentSampler(["dpmsolver"])
     return updateCurrentSampler(store.availableSamplers);
@@ -211,8 +208,10 @@ handleUrlParams();
                                 </el-tooltip>
                             </template>
                         </form-input>
-                        <form-select label="Sampler(s)"        prop="samplers"        v-model="store.multiSelect.sampler.selected"     :options="availableSamplers"  info="Multi-select enabled. k_heun and k_dpm_2 double generation time and kudos cost, but converge twice as fast." multiple v-if="store.multiSelect.sampler.enabled" />
-                        <form-select label="Sampler"           prop="sampler"         v-model="store.params.sampler_name"              :options="availableSamplers"  info="k_heun and k_dpm_2 double generation time and kudos cost, but converge twice as fast." v-else />
+                        <form-select label="Sampler(s)"        prop="samplers"        v-model="store.multiSelect.sampler.selected"     :options="availableSamplers"         info="Multi-select enabled. k_heun and k_dpm_2 double generation time and kudos cost, but converge twice as fast." multiple v-if="store.multiSelect.sampler.enabled" />
+                        <form-select label="Sampler"           prop="sampler"         v-model="store.params.sampler_name"              :options="availableSamplers"         info="k_heun and k_dpm_2 double generation time and kudos cost, but converge twice as fast." v-else />
+                        <form-select label="Scheduler(s)"      prop="schedulers"      v-model="store.multiSelect.scheduler.selected"   :options="store.availableSchedulers" info="Multi-select enabled. Controls the noise schedule across generation steps." multiple v-if="store.multiSelect.scheduler.enabled" />
+                        <form-select label="Scheduler"         prop="scheduler"       v-model="store.params.scheduler"                 :options="store.availableSchedulers" info="Controls the noise schedule across generation steps (e.g., karras, normal, exponential, sgm_uniform)." v-else />
                         <form-slider label="Batch Size"        prop="batchSize"       v-model="store.params.n"                         :min="store.minImages"        :max="store.maxImages" />
                         <form-slider label="Steps(s)"          prop="multiSteps"      v-model="store.multiSelect.steps.selected"       :min="store.minSteps"         :max="store.maxSteps"      info="Multi-select enabled. Keep step count between 30 to 50 for optimal generation times. Coherence typically peaks between 60 and 90 steps, with a trade-off in speed." multiple v-if="store.multiSelect.steps.enabled" />
                         <form-slider label="Steps"             prop="steps"           v-model="store.params.steps"                     :min="store.minSteps"         :max="store.maxSteps"      info="Keep step count between 30 to 50 for optimal generation times. Coherence typically peaks between 60 and 90 steps, with a trade-off in speed." v-else />
@@ -235,7 +234,7 @@ handleUrlParams();
                                 <form-switch label="Tiling"           prop="tiling"   v-model="store.params.tiling"    info="Creates seamless textures! You can test your resulting images here: https://www.pycheung.com/checker/" />
                             </el-col>
                             <el-col :span="isMobile ? 24 : 12">
-                                <form-switch label="Karras"           prop="karras"   v-model="store.params.karras"    info="Improves image generation while requiring fewer steps. Mostly magic!" :disabled="store.multiSelect.karras.enabled" disabled-text="Multi karras enabled" />
+                                <form-switch label="Multi Scheduler"  prop="multiScheduler" v-model="store.multiSelect.scheduler.enabled" />
                             </el-col>
                             <el-col :span="isMobile ? 24 : 12">
                                 <form-switch label="NSFW"             prop="nsfw"     v-model="store.nsfw"             info="Generated NSFW images will be censored if disabled." />
@@ -273,7 +272,7 @@ handleUrlParams();
                                 <form-switch label="Multi Steps"        prop="multiStepsSwitch"    v-model="store.multiSelect.steps.enabled" />
                             </el-col>
                             <el-col :span="isMobile ? 24 : 12">
-                                <form-switch label="Multi Karras"       prop="multiKarras"         v-model="store.multiSelect.karras.enabled" />
+                                <form-switch label="Multi Scheduler"    prop="multiScheduler"      v-model="store.multiSelect.scheduler.enabled" />
                             </el-col>
                             <el-col :span="isMobile ? 24 : 12">
                                 <form-switch label="Multi Hi-res Fix"   prop="multiHiResFix"       v-model="store.multiSelect.hiResFix.enabled" />

@@ -63,7 +63,7 @@ async function copyLink(imageData: ImageData) {
         steps: imageData.steps,
         cfg_scale: imageData.cfg_scale,
         sampler_name: imageData.sampler_name,
-        karras: imageData.karras,
+        scheduler: imageData.scheduler || (imageData.karras !== undefined ? (imageData.karras ? "karras" : "normal") : undefined),
         post_processing: imageData.post_processing,
         model_name: imageData.modelName,
         seed: imageData.seed,

@@ -20,12 +20,12 @@ function getDefaultStore() {
         steps: 30,
         n: 1,
         sampler_name: "k_euler",
+        scheduler: "karras",
         width: 1024,  // make sure these are divisible by 64
         height: 1024, // make sure these are divisible by 64
         cfg_scale: 7,
         seed_variation: 1000,
         seed: "",
-        karras: true,
         denoising_strength: 0.75,
         tiling: false,
         hires_fix: false,
@@ -93,11 +93,11 @@ type ControlTypes = "canny" | "hed" | "depth" | "normal" | "openpose" | "seg" | 
 interface IMultiSelect {
     model: IMultiSelectItem<string>;
     sampler: IMultiSelectItem<string>;
+    scheduler: IMultiSelectItem<string>;
     steps: IMultiSelectItem<number>;
     guidance: IMultiSelectItem<number>;
     clipSkip: IMultiSelectItem<number>;
     hiResFix: IMultiSelectItem<boolean>;
-    karras: IMultiSelectItem<boolean>;
     controlType: IMultiSelectItem<ControlTypes>;
 }
 
@@ -203,12 +203,12 @@ export const useGeneratorStore = defineStore("generator", () => {
             noneMessage: "Failed to generate: Hi-res fix not selected.",
             mapToParam: el => el.hires_fix,
         },
-        karras: {
-            name: "Karras",
+        scheduler: {
+            name: "Scheduler",
             enabled: false,
-            selected: [true, false],
-            noneMessage: "Failed to generate: Karras not selected.",
-            mapToParam: el => el.karras,
+            selected: ["karras"],
+            noneMessage: "Failed to generate: No scheduler selected.",
+            mapToParam: el => el.scheduler,
         },
         controlType: {
             name: "Control Type",
@@ -225,7 +225,12 @@ export const useGeneratorStore = defineStore("generator", () => {
         "k_dpm_2_a", "k_dpm_fast", "k_dpm_adaptive", "LCM", "DDIM",
         "uni_pc", "uni_pc_bh2", "dpmsolver"
     ];
+    const DEFAULT_SCHEDULERS = [
+        "karras", "normal", "exponential", "sgm_uniform", "simple",
+        "ddim_uniform", "beta", "linear_quadratic", "kl_optimal"
+    ];
     const availableSamplers = useLocalStorage<string[]>("availableSamplers", DEFAULT_SAMPLERS);
+    const availableSchedulers = useLocalStorage<string[]>("availableSchedulers", DEFAULT_SCHEDULERS);
     const samplerStepMultipliers = ref<Record<string, number>>({});
 
     const availableModels = ref<{ value: string; label: string; }[]>([]);
@@ -352,10 +357,10 @@ export const useGeneratorStore = defineStore("generator", () => {
         const multiSamplerCount  = multiCalc(multiModelCount,    multiSelect.value.sampler);
         const multiStepsCount    = multiCalc(multiSamplerCount,  multiSelect.value.steps);
         const multiGuidanceCount = multiCalc(multiStepsCount,    multiSelect.value.guidance);
-        const multiClipSkipCount = multiCalc(multiGuidanceCount, multiSelect.value.clipSkip);
-        const multiKarrasCount   = multiCalc(multiClipSkipCount, multiSelect.value.karras);
-        const multiHiResFixCount = multiCalc(multiKarrasCount,   multiSelect.value.hiResFix);
-        const multiControlCount  = multiCalc(multiHiResFixCount, multiSelect.value.controlType);
+        const multiClipSkipCount  = multiCalc(multiGuidanceCount,  multiSelect.value.clipSkip);
+        const multiSchedulerCount = multiCalc(multiClipSkipCount,  multiSelect.value.scheduler);
+        const multiHiResFixCount  = multiCalc(multiSchedulerCount, multiSelect.value.hiResFix);
+        const multiControlCount   = multiCalc(multiHiResFixCount,  multiSelect.value.controlType);
         return multiControlCount;
     })
 
@@ -479,13 +484,13 @@ export const useGeneratorStore = defineStore("generator", () => {
         const steps        = getMultiSelect(multiSelect.value.steps,       [params.value.steps]);
         const clipSkips    = getMultiSelect(multiSelect.value.clipSkip,    [params.value.clip_skip]);
         const samplers     = getMultiSelect(multiSelect.value.sampler,     [params.value.sampler_name]);
+        const schedulers   = getMultiSelect(multiSelect.value.scheduler,   [params.value.scheduler]);
         const hiResFix     = getMultiSelect(multiSelect.value.hiResFix,    [params.value.hires_fix]);
-        const karras       = getMultiSelect(multiSelect.value.karras,      [params.value.karras]);
         const controlTypes = getMultiSelect(multiSelect.value.controlType, [params.value.control_type]);
         for (let i = 0; i < (params.value.n || 1); i++) {
             for (const currentControlType of controlTypes) {
                 for (const currentHiResFix of hiResFix) {
-                    for (const currentKarras of karras) {
+                    for (const currentScheduler of schedulers) {
                         for (const currentModel of models) {
                             for (const currentGuidance of guidances) {
                                 for (const currentSteps of steps) {
@@ -503,11 +508,11 @@ export const useGeneratorStore = defineStore("generator", () => {
                                                         seed_variation: params.value.seed === "" ? 1000 : 1,
                                                         post_processing: postProcessors.value,
                                                         sampler_name: currentSampler,
+                                                        scheduler: currentScheduler,
                                                         control_type: sourceGeneratorTypes.includes(type) && currentControlType !== "none" ? currentControlType : undefined,
                                                         cfg_scale: currentGuidance,
                                                         steps: currentSteps,
                                                         clip_skip: currentClipSkip,
-                                                        karras: currentKarras,
                                                         hires_fix: currentHiResFix,
                                                         n: 1
                                                     },
@@ -673,6 +678,7 @@ export const useGeneratorStore = defineStore("generator", () => {
                     seed: image.seed,
                     steps: params?.steps,
                     sampler_name: params?.sampler_name,
+                    scheduler: params?.scheduler,
                     width: (params?.width as number) * ((params?.post_processing || []).includes("RealESRGAN_x4plus") ? 4 : 1),
                     height: (params?.height as number) * ((params?.post_processing || []).includes("RealESRGAN_x4plus") ? 4 : 1),
                     cfg_scale: params?.cfg_scale,
@@ -955,8 +961,9 @@ export const useGeneratorStore = defineStore("generator", () => {
         generatorType.value = "Text2Img";
         multiSelect.value.guidance.enabled = false;
         multiSelect.value.clipSkip.enabled = false;
-        multiSelect.value.model.enabled    = false;
-        multiSelect.value.sampler.enabled  = false;
+        multiSelect.value.model.enabled     = false;
+        multiSelect.value.sampler.enabled   = false;
+        multiSelect.value.scheduler.enabled = false;
         router.push("/");
         if (correctDimensions) {
             const calculateNewDimensions = (value: number) => data.post_processing?.includes("RealESRGAN_x4plus") ? value / 4 : value;
@@ -969,12 +976,16 @@ export const useGeneratorStore = defineStore("generator", () => {
             negativePrompt.value = splitPrompt[1] || "";
         }
         if (data.sampler_name)    params.value.sampler_name = data.sampler_name;
+        if (data.scheduler) {
+            params.value.scheduler = data.scheduler;
+        } else if (data.karras !== undefined) {
+            params.value.scheduler = data.karras ? "karras" : "normal";
+        }
         if (data.steps)           params.value.steps = validateParam("steps", data.steps, maxSteps.value, defaults.steps as number);
         if (data.cfg_scale)       params.value.cfg_scale = data.cfg_scale;
         if (data.width)           params.value.width = validateParam("width", data.width, maxDimensions.value, defaults.width as number);
         if (data.height)          params.value.height = validateParam("height", data.height, maxDimensions.value, defaults.height as number);
         if (data.seed)            params.value.seed = data.seed;
-        if (data.karras)          params.value.karras = data.karras;
         if (data.tiling)          params.value.tiling = data.tiling;
         if (data.hires_fix)       params.value.hires_fix = data.hires_fix;
         if (data.clip_skip)       params.value.clip_skip = validateParam("clip_skip", data.clip_skip, maxClipSkip.value, defaults.clip_skip as number);
@@ -1171,26 +1182,35 @@ export const useGeneratorStore = defineStore("generator", () => {
         styles.value = await response.json();
     }
 
-    async function updateAvailableSamplers() {
+    async function updateSamplerConstraints() {
         const optionsStore = useOptionsStore();
         try {
             const response = await fetch(`${optionsStore.baseURL}/api/v2/status/sampler_constraints`);
             if (!response.ok) return;
             const data = await response.json();
-            if (!data?.samplers) return;
 
-            const allKeys = Object.keys(data.samplers);
-            const recommended: string[] = data.presentation_tiers?.recommended || [];
-            const remaining = allKeys.filter(s => !recommended.includes(s)).sort();
-            availableSamplers.value = [...recommended, ...remaining];
+            if (data?.samplers) {
+                const allSamplers = Object.keys(data.samplers);
+                const recSamplers: string[] = data.presentation_tiers?.recommended || [];
+                const remSamplers = allSamplers.filter(s => !recSamplers.includes(s)).sort();
+                availableSamplers.value = [...recSamplers, ...remSamplers];
 
-            const multipliers: Record<string, number> = {};
-            for (const [name, info] of Object.entries<any>(data.samplers)) {
-                if (typeof info?.step_multiplier === "number") {
-                    multipliers[name] = info.step_multiplier;
+                const multipliers: Record<string, number> = {};
+                for (const [name, info] of Object.entries<any>(data.samplers)) {
+                    if (typeof info?.step_multiplier === "number") {
+                        multipliers[name] = info.step_multiplier;
+                    }
                 }
+                samplerStepMultipliers.value = multipliers;
             }
-            samplerStepMultipliers.value = multipliers;
+
+            if (data?.schedulers) {
+                const allSchedulers = Object.keys(data.schedulers);
+                const preferredOrder = ["karras", "normal", "exponential", "sgm_uniform", "simple", "ddim_uniform", "beta"];
+                const prioritized = preferredOrder.filter(s => allSchedulers.includes(s));
+                const remSchedulers = allSchedulers.filter(s => !prioritized.includes(s)).sort();
+                availableSchedulers.value = [...prioritized, ...remSchedulers];
+            }
         } catch (err) {
             if (DEBUG_MODE) console.warn("Failed to fetch sampler constraints, using cached/default list:", err);
         }
@@ -1235,7 +1255,7 @@ export const useGeneratorStore = defineStore("generator", () => {
     }
 
     updateAvailableModels()
-    updateAvailableSamplers()
+    updateSamplerConstraints()
     updateStyles()
     setInterval(updateAvailableModels, POLL_MODELS_INTERVAL * 1000)
     setInterval(updateStyles, POLL_STYLES_INTERVAL * 1000)
@@ -1255,6 +1275,7 @@ export const useGeneratorStore = defineStore("generator", () => {
         postProcessors,
         availableModels,
         availableSamplers,
+        availableSchedulers,
         selectedModel,
         multiSelect,
         negativePrompt,

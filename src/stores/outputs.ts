@@ -18,6 +18,7 @@ export interface ImageData {
     hordeImageId?: string;
     prompt?: string;
     sampler_name?: string;
+    scheduler?: string;
     seed?: string;
     steps?: number;
     cfg_scale?: number;

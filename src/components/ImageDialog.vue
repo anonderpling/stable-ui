@@ -73,7 +73,7 @@ function handleClose() {
             <span>CFG Scale: {{currentOutput.cfg_scale || "Unknown"}} - </span>
             <span>Clip Skip: {{currentOutput.clip_skip || "Unknown"}} - </span>
             <span>Dimensions: {{currentOutput.width || "???"}}x{{currentOutput.height || "???"}} - </span>
-            <span>Karras: {{currentOutput.karras || false}} - </span>
+            <span>Scheduler: {{currentOutput.scheduler || (currentOutput.karras ? "karras" : "normal")}} - </span>
             <span>Tiling: {{currentOutput.tiling || false}} - </span>
             <span>Hi-Res Fix: {{currentOutput.hires_fix || false}}</span>
             <div v-if="currentOutput.post_processing?.length">Post-processors: {{(currentOutput.post_processing || []).join(", ") || "None"}}</div>

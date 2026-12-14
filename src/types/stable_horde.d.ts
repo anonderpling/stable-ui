@@ -57,6 +57,8 @@ export type ModelGenerationInputStable = ModelPayloadRootStable & {
 export interface ModelPayloadRootStable {
   /** @example k_lms */
   sampler_name?: string;
+  /** @example karras */
+  scheduler?: string;
   /**
    * Obsolete Toggles used in the SD Webui. To be removed. Do not modify unless you know what you're doing.
    * @example [1,4]

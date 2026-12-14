@@ -36,12 +36,16 @@ const handleUrlParams = function() {
         console.log("Share URL params:", paramMap);
     }
 
+    const legacyKarras = paramMap.get("karras");
+    const resolvedScheduler = paramMap.get("scheduler") || (legacyKarras !== undefined ? (legacyKarras === "true" || legacyKarras === "1" ? "karras" : "normal") : "karras");
+
     // Fill ModelGenerationInputStable
     const imageData: ImageData = <ImageData>{
         id: -1,
         image: "",
         prompt: paramMap.get("prompt") || "",
         sampler_name: paramMap.get("sampler_name") || "k_euler",
+        scheduler: resolvedScheduler,
         seed: paramMap.get("seed") || "",
         modelName: paramMap.get("model_name") || "SDXL 1.0",
         steps: Number(paramMap.get("steps") || 30),
@@ -49,7 +53,6 @@ const handleUrlParams = function() {
         height: Number(paramMap.get("height") || 512),
         width: Number(paramMap.get("width") || 512),
         clip_skip: Number(paramMap.get("clip_skip") || 1),
-        karras: Boolean(paramMap.get("karras") || true),
         hires_fix: Boolean(paramMap.get("hires_fix") || false),
         tiling: Boolean(paramMap.get("tiling") || false),
         post_processing: paramMap.get("post_processing") ? JSON.parse(paramMap.get("post_processing")) : [],

@@ -63,9 +63,10 @@ function getMetaData(imageData: ImageData) : string{
     const prompts = imageData.prompt.split("###");
     const prompt = prompts[0].trim();
     const negativePrompt = prompts.length > 1 ? prompts[1].trim() : null;
+    const scheduler = imageData.scheduler || (imageData.karras ? "karras" : undefined);
     return `${prompt}\n` +
     ((negativePrompt) ? `Negative prompt: ${negativePrompt}\n` : ``) +
-    `Steps: ${imageData.steps}, Sampler: ${imageData.sampler_name}, CFG scale: ${imageData.cfg_scale}, Seed: ${imageData.seed},` +
+    `Steps: ${imageData.steps}, Sampler: ${imageData.sampler_name}${scheduler ? ` (${scheduler})` : ''}, CFG scale: ${imageData.cfg_scale}, Seed: ${imageData.seed},` +
     `Size: ${imageData.width}x${imageData.height}, model: ${imageData.modelName}`
 }
 
