@@ -4,7 +4,7 @@ import { convertBase64ToBlob } from './base64';
 import { downloadZip, type InputWithSizeMeta } from 'client-zip';
 import { db } from '@/utils/db';
 import type { IndexableType } from 'dexie';
-import { type ImageData } from '@/stores/outputs';
+import type { ImageData } from '@/stores/outputs';
 
 export async function downloadMultipleImages(outputKeys: IndexableType[], showMessage = true, onProcess?: () => void) {
     const optionsStore = useOptionsStore();
@@ -59,8 +59,8 @@ export async function downloadMultipleImages(outputKeys: IndexableType[], showMe
 }
 
 // Create a string with the image params for the file
-function getMetaData(imageData: ImageData) : string{
-    const prompts = imageData.prompt.split("###");
+function getMetaData(imageData: ImageData) : string {
+    const prompts = (imageData.prompt || "").split("###");
     const prompt = prompts[0].trim();
     const negativePrompt = prompts.length > 1 ? prompts[1].trim() : null;
     const scheduler = imageData.scheduler || (imageData.karras ? "karras" : undefined);
