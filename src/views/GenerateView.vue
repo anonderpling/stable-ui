@@ -65,6 +65,40 @@ const availableSamplers = computed(() => {
     return updateCurrentSampler(store.availableSamplers);
 })
 
+const availableSchedulers = computed(() => {
+    const activeSamplers = store.multiSelect.sampler.enabled
+        ? store.multiSelect.sampler.selected
+        : [store.params.sampler_name || "k_euler"];
+
+    // A scheduler is valid if at least one active sampler supports it
+    const validSet = new Set<string>();
+    for (const sampler of activeSamplers) {
+        for (const sched of store.getAllowedSchedulersForSampler(sampler)) {
+            validSet.add(sched);
+        }
+    }
+    const validList = validSet.size > 0 ? Array.from(validSet) : store.availableSchedulers;
+
+    // Auto-switch single-select scheduler if the current one is incompatible
+    if (!store.multiSelect.scheduler.enabled && store.params.scheduler && !validList.includes(store.params.scheduler)) {
+        store.params.scheduler = validList[0];
+    }
+
+    // Prune incompatible schedulers from multi-select if selected
+    if (store.multiSelect.scheduler.enabled) {
+        const filteredSelected = store.multiSelect.scheduler.selected.filter(s => validList.includes(s));
+        if (filteredSelected.length !== store.multiSelect.scheduler.selected.length) {
+            store.multiSelect.scheduler.selected = filteredSelected.length > 0 ? filteredSelected : [validList[0]];
+        }
+    }
+
+    return store.availableSchedulers.map(sched => ({
+        label: sched,
+        value: sched,
+        disabled: !validList.includes(sched),
+    }));
+});
+
 const pendingRequests = computed(() => store.queue.filter(el => el.jobId === '' || !el.waitData));
 
 const rules = reactive<FormRules>({
@@ -210,8 +244,8 @@ handleUrlParams();
                         </form-input>
                         <form-select label="Sampler(s)"        prop="samplers"        v-model="store.multiSelect.sampler.selected"     :options="availableSamplers"         info="Multi-select enabled. k_heun and k_dpm_2 double generation time and kudos cost, but converge twice as fast." multiple v-if="store.multiSelect.sampler.enabled" />
                         <form-select label="Sampler"           prop="sampler"         v-model="store.params.sampler_name"              :options="availableSamplers"         info="k_heun and k_dpm_2 double generation time and kudos cost, but converge twice as fast." v-else />
-                        <form-select label="Scheduler(s)"      prop="schedulers"      v-model="store.multiSelect.scheduler.selected"   :options="store.availableSchedulers" info="Multi-select enabled. Controls the noise schedule across generation steps." multiple v-if="store.multiSelect.scheduler.enabled" />
-                        <form-select label="Scheduler"         prop="scheduler"       v-model="store.params.scheduler"                 :options="store.availableSchedulers" info="Controls the noise schedule across generation steps (e.g., karras, normal, exponential, sgm_uniform)." v-else />
+                        <form-select label="Scheduler(s)"      prop="schedulers"      v-model="store.multiSelect.scheduler.selected" :options="availableSchedulers" info="Multi-select enabled. Incompatible schedulers for the chosen sampler(s) are disabled." multiple v-if="store.multiSelect.scheduler.enabled" />
+                        <form-select label="Scheduler"         prop="scheduler"       v-model="store.params.scheduler"               :options="availableSchedulers" info="Controls the noise schedule across generation steps. Incompatible schedulers for the selected sampler are disabled." v-else />
                         <form-slider label="Batch Size"        prop="batchSize"       v-model="store.params.n"                         :min="store.minImages"        :max="store.maxImages" />
                         <form-slider label="Steps(s)"          prop="multiSteps"      v-model="store.multiSelect.steps.selected"       :min="store.minSteps"         :max="store.maxSteps"      info="Multi-select enabled. Keep step count between 30 to 50 for optimal generation times. Coherence typically peaks between 60 and 90 steps, with a trade-off in speed." multiple v-if="store.multiSelect.steps.enabled" />
                         <form-slider label="Steps"             prop="steps"           v-model="store.params.steps"                     :min="store.minSteps"         :max="store.maxSteps"      info="Keep step count between 30 to 50 for optimal generation times. Coherence typically peaks between 60 and 90 steps, with a trade-off in speed." v-else />

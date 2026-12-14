@@ -232,6 +232,18 @@ export const useGeneratorStore = defineStore("generator", () => {
     const availableSamplers = useLocalStorage<string[]>("availableSamplers", DEFAULT_SAMPLERS);
     const availableSchedulers = useLocalStorage<string[]>("availableSchedulers", DEFAULT_SCHEDULERS);
     const samplerStepMultipliers = ref<Record<string, number>>({});
+    const samplerSchedulerConstraints = useLocalStorage<Record<string, string[]>>("samplerSchedulerConstraints", {
+        LCM: ["normal", "sgm_uniform", "simple", "exponential"],
+        DDIM: ["normal", "ddim_uniform"],
+        dpmsolver: ["normal", "karras"],
+    });
+
+    function getAllowedSchedulersForSampler(sampler?: string): string[] {
+        if (!sampler) return availableSchedulers.value;
+        const allowed = samplerSchedulerConstraints.value[sampler];
+        if (!allowed || allowed.length === 0) return availableSchedulers.value;
+        return availableSchedulers.value.filter(s => allowed.includes(s));
+    }
 
     const availableModels = ref<{ value: string; label: string; }[]>([]);
     const modelsData = ref<IModelData[]>([]);
@@ -501,6 +513,10 @@ export const useGeneratorStore = defineStore("generator", () => {
                                                     ["dpmsolver"] :
                                                     samplers
                                             ) as ModelGenerationInputStable["sampler_name"][]) {
+                                                const validForSampler = getAllowedSchedulersForSampler(currentSampler);
+                                                const resolvedScheduler = validForSampler.includes(currentScheduler as string)
+                                                    ? currentScheduler
+                                                    : (validForSampler[0] || currentScheduler);
                                                 paramsCached.push({
                                                     prompt: currentPrompt,
                                                     params: {
@@ -508,7 +524,7 @@ export const useGeneratorStore = defineStore("generator", () => {
                                                         seed_variation: params.value.seed === "" ? 1000 : 1,
                                                         post_processing: postProcessors.value,
                                                         sampler_name: currentSampler,
-                                                        scheduler: currentScheduler,
+                                                        scheduler: resolvedScheduler,
                                                         control_type: sourceGeneratorTypes.includes(type) && currentControlType !== "none" ? currentControlType : undefined,
                                                         cfg_scale: currentGuidance,
                                                         steps: currentSteps,
@@ -1196,12 +1212,20 @@ export const useGeneratorStore = defineStore("generator", () => {
                 availableSamplers.value = [...recSamplers, ...remSamplers];
 
                 const multipliers: Record<string, number> = {};
+                const constraints: Record<string, string[]> = {};
                 for (const [name, info] of Object.entries<any>(data.samplers)) {
                     if (typeof info?.step_multiplier === "number") {
                         multipliers[name] = info.step_multiplier;
                     }
+                    const supported = info?.supported_schedulers ?? info?.schedulers;
+                    if (Array.isArray(supported) && supported.length > 0) {
+                        constraints[name] = supported;
+                    }
                 }
                 samplerStepMultipliers.value = multipliers;
+                if (Object.keys(constraints).length > 0) {
+                    samplerSchedulerConstraints.value = constraints;
+                }
             }
 
             if (data?.schedulers) {
@@ -1311,6 +1335,7 @@ export const useGeneratorStore = defineStore("generator", () => {
         sourceGeneratorTypes,
         // Computed
         filteredAvailableModels,
+        getAllowedSchedulersForSampler,
         kudosCost,
         canGenerate,
         modelDescription,
