@@ -65,8 +65,7 @@ const dpmSamplers = ['k_dpm_fast', 'k_dpm_adaptive', 'k_dpmpp_2m', 'k_dpmpp_2s_a
 
 const availableSamplers = computed(() => {
     if (store.selectedModel === "stable_diffusion_2.0") return updateCurrentSampler(["dpmsolver"])
-    if (store.generatorType === 'Text2Img') return updateCurrentSampler([...samplerListLite, ...dpmSamplers]);
-    return updateCurrentSampler(samplerListLite);
+    return updateCurrentSampler(store.availableSamplers);
 })
 
 const pendingRequests = computed(() => store.queue.filter(el => el.jobId === '' || !el.waitData));

@@ -219,6 +219,15 @@ export const useGeneratorStore = defineStore("generator", () => {
         }
     });
 
+    const DEFAULT_SAMPLERS = [
+        "k_euler", "k_euler_a", "k_dpmpp_2m", "k_dpmpp_2s_a", "k_dpmpp_sde",
+        "dpmpp_2m_sde", "dpmpp_3m_sde", "k_heun", "k_lms", "k_dpm_2",
+        "k_dpm_2_a", "k_dpm_fast", "k_dpm_adaptive", "LCM", "DDIM",
+        "uni_pc", "uni_pc_bh2", "dpmsolver"
+    ];
+    const availableSamplers = useLocalStorage<string[]>("availableSamplers", DEFAULT_SAMPLERS);
+    const samplerStepMultipliers = ref<Record<string, number>>({});
+
     const availableModels = ref<{ value: string; label: string; }[]>([]);
     const modelsData = ref<IModelData[]>([]);
     const modelDescription = computed(() => {
@@ -365,8 +374,11 @@ export const useGeneratorStore = defineStore("generator", () => {
 
     const accurateSteps = computed(() => {
         const samplerAccurateSteps = (sampler: string, currSteps: number) => {
-            if (['k_dpm_adaptive'].includes(sampler)) return 50;
-            if (['k_heun', "k_dpm_2", "k_dpm_2_a", "k_dpmpp_2s_a"].includes(sampler)) return currSteps * 2;
+            if (sampler === 'k_dpm_adaptive') return 50;
+            const multiplier = samplerStepMultipliers.value[sampler];
+            if (multiplier) return currSteps * multiplier;
+            if (['heunpp2', 'seeds_3'].includes(sampler)) return currSteps * 3;
+            if (['k_heun', 'k_dpm_2', 'k_dpm_2_a', 'k_dpmpp_2s_a', 'k_dpmpp_sde', 'dpmpp_2m_sde', 'dpmpp_3m_sde', 'seeds_2'].includes(sampler)) return currSteps * 2;
             return currSteps;
         }
 
@@ -1159,6 +1171,31 @@ export const useGeneratorStore = defineStore("generator", () => {
         styles.value = await response.json();
     }
 
+    async function updateAvailableSamplers() {
+        const optionsStore = useOptionsStore();
+        try {
+            const response = await fetch(`${optionsStore.baseURL}/api/v2/status/sampler_constraints`);
+            if (!response.ok) return;
+            const data = await response.json();
+            if (!data?.samplers) return;
+
+            const allKeys = Object.keys(data.samplers);
+            const recommended: string[] = data.presentation_tiers?.recommended || [];
+            const remaining = allKeys.filter(s => !recommended.includes(s)).sort();
+            availableSamplers.value = [...recommended, ...remaining];
+
+            const multipliers: Record<string, number> = {};
+            for (const [name, info] of Object.entries<any>(data.samplers)) {
+                if (typeof info?.step_multiplier === "number") {
+                    multipliers[name] = info.step_multiplier;
+                }
+            }
+            samplerStepMultipliers.value = multipliers;
+        } catch (err) {
+            if (DEBUG_MODE) console.warn("Failed to fetch sampler constraints, using cached/default list:", err);
+        }
+    }
+
     function pushToNegativeLibrary(prompt: string) {
         if (negativePromptLibrary.value.indexOf(prompt) !== -1) return;
         negativePromptLibrary.value = [...negativePromptLibrary.value, prompt];
@@ -1198,6 +1235,7 @@ export const useGeneratorStore = defineStore("generator", () => {
     }
 
     updateAvailableModels()
+    updateAvailableSamplers()
     updateStyles()
     setInterval(updateAvailableModels, POLL_MODELS_INTERVAL * 1000)
     setInterval(updateStyles, POLL_STYLES_INTERVAL * 1000)
@@ -1216,6 +1254,7 @@ export const useGeneratorStore = defineStore("generator", () => {
         cancelled,
         postProcessors,
         availableModels,
+        availableSamplers,
         selectedModel,
         multiSelect,
         negativePrompt,

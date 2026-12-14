@@ -56,21 +56,7 @@ export type ModelGenerationInputStable = ModelPayloadRootStable & {
 
 export interface ModelPayloadRootStable {
   /** @example k_lms */
-  sampler_name?:
-    | "k_lms"
-    | "k_heun"
-    | "k_euler"
-    | "k_euler_a"
-    | "k_dpm_2"
-    | "k_dpm_2_a"
-    | "k_dpm_fast"
-    | "k_dpm_adaptive"
-    | "k_dpmpp_2s_a"
-    | "k_dpmpp_2m"
-    | "dpmsolver"
-    | "k_dpmpp_sde"
-    | "LCM"
-    | "DDIM";
+  sampler_name?: string;
   /**
    * Obsolete Toggles used in the SD Webui. To be removed. Do not modify unless you know what you're doing.
    * @example [1,4]
